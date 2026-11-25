@@ -1,11 +1,11 @@
 /* Rembghd — Codex design + live remover logic.
-   Free tier: on-device AI (@imgly/background-removal), 3/day, max 512 px.
-   HD Pro: Bria RMBG-2.0 via the rembghd-api Worker, $12/month, 100 HD images.
+   Free forever: on-device AI (@imgly/background-removal), unlimited
+   removals, max 512 px. No sign-up, no account, no licence.
+   (HD/Pro code stays dormant in the Worker for a possible later return.)
    No API key ever lives in this file. */
 const API = "https://rembghd-api.qs62765.workers.dev";
 const CDN = "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.3/+esm";
-const FREE_LIMIT = 3, LOWRES_MAX = 512;
-const HD_PRICE = "$12/month", HD_LIMIT = 100;
+const LOWRES_MAX = 512;
 
 const $ = (id) => document.getElementById(id);
 const $$ = (s, root) => [...(root || document).querySelectorAll(s)];
@@ -42,11 +42,6 @@ $("menuToggle").addEventListener("click", () => {
 // ---- state ---------------------------------------------------------------
 let items = [];            // {id, file, name, thumbURL, origURL, status, tier, resultBlob, resultURL, restoreImg, error}
 let currentId = null;
-let chosenTier = "free";   // 'free' | 'hd'
-let hdAvailable = false;
-let freeRemaining = FREE_LIMIT;
-let paidInfo = null;       // {active, used, remaining}
-let licenceKey = localStorage.getItem("rembghd_licence") || "";
 let chosenBg = "transparent";
 let bgImageURL = null;
 let brushMode = "erase";
@@ -153,82 +148,19 @@ async function downscaleImage(file, maxDim) {
 
 function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
 
-// ---- server status / free counter / licence -------------------------------
-function localFreeKey() { return "rembghd_free_" + new Date().toISOString().slice(0, 10); }
-function localFreeUsed() { return parseInt(localStorage.getItem(localFreeKey()) || "0", 10) || 0; }
-function bumpLocalFree() { localStorage.setItem(localFreeKey(), String(localFreeUsed() + 1)); }
-
+// ---- free-use stats ping (unlimited, never blocks) -------------------------------
 function updateCounter() {
     const el = $("freeCounter");
-    if (paidInfo && paidInfo.active) {
-        el.textContent = "⭐ Pro active — " + paidInfo.remaining + " of " + HD_LIMIT + " HD images left this month";
-    } else if (freeRemaining > 0) {
-        el.textContent = "Free today: " + freeRemaining + " of " + FREE_LIMIT + " low-res removals left";
-    } else {
-        el.textContent = "You have used today's " + FREE_LIMIT + " free removals — come back tomorrow, or get Pro (" + HD_PRICE + ", " + HD_LIMIT + " HD images).";
-    }
+    el.textContent = "It's free & always will be \u2014 unlimited removals, no sign-up, no account.";
 }
 
-async function loadStatus() {
-    try {
-        const q = licenceKey ? "?licence=" + encodeURIComponent(licenceKey) : "";
-        const res = await fetch(API + "/api/status" + q);
-        if (!res.ok) throw new Error("status " + res.status);
-        const j = await res.json();
-        hdAvailable = !!j.hdAvailable;
-        freeRemaining = Math.max(0, Math.min(j.free.remaining, FREE_LIMIT - localFreeUsed()));
-        paidInfo = j.paid;
-    } catch (e) {
-        hdAvailable = false;
-        freeRemaining = Math.max(0, FREE_LIMIT - localFreeUsed());
-        paidInfo = null;
-    }
-    const pill = $("hdPill");
-    if (hdAvailable) { pill.textContent = "READY"; pill.classList.add("ok"); }
-    else { pill.textContent = "SET UP"; pill.classList.remove("ok"); }
-    if (licenceKey) { $("licenceBox").style.display = "block"; $("licenceInput").value = licenceKey; }
-    updateCounter();
-    refreshHdNotice();
-}
 
-function refreshHdNotice() {
-    const n = $("hdNotice");
-    if (chosenTier === "hd" && !hdAvailable) {
-        n.style.display = "block";
-        n.textContent = "⏳ HD removal is being set up — the server key is being connected. Free low-res works right now; HD unlocks as soon as setup finishes.";
-    } else if (chosenTier === "hd" && hdAvailable && !(paidInfo && paidInfo.active)) {
-        n.style.display = "block";
-        n.textContent = "🔑 HD is a Pro feature (" + HD_PRICE + ", " + HD_LIMIT + " HD images/month). Paste your licence key below, or buy Pro and we will email you one.";
-    } else {
-        n.style.display = "none";
-    }
-}
 
 async function reportFreeUse() {
-    try {
-        const res = await fetch(API + "/api/free-use", { method: "POST" });
-        if (res.ok) { const j = await res.json(); freeRemaining = j.remaining; updateCounter(); return true; }
-        if (res.status === 429) { freeRemaining = 0; updateCounter(); return false; }
-    } catch (e) { /* offline: local counter below */ }
-    bumpLocalFree();
-    freeRemaining = Math.max(0, FREE_LIMIT - localFreeUsed());
-    updateCounter();
-    return freeRemaining >= 0;
+    // Stats ping only — free use is unlimited and never blocked.
+    try { await fetch(API + "/api/free-use", { method: "POST" }); } catch (e) { /* offline: ignore */ }
 }
 
-async function serverRemove(file) {
-    const fd = new FormData();
-    fd.append("image", file);
-    fd.append("licence", licenceKey);
-    const res = await fetch(API + "/api/remove", { method: "POST", body: fd });
-    if (!res.ok) {
-        const j = await res.json().catch(() => ({}));
-        throw new Error(j.message || ("HD removal failed (" + res.status + ")"));
-    }
-    const used = res.headers.get("X-HD-Remaining");
-    if (used !== null && paidInfo) { paidInfo.remaining = parseInt(used, 10); updateCounter(); }
-    return await res.blob();
-}
 
 // ---- queue -----------------------------------------------------------------
 function showError(msg) {
@@ -244,7 +176,7 @@ function addFiles(files) {
         if (f.size > 25 * 1024 * 1024) { toast("Please choose an image smaller than 25 MB."); continue; }
         const id = ++seq;
         items.push({ id, file: f, name: f.name, thumbURL: URL.createObjectURL(f),
-            origURL: URL.createObjectURL(f), status: "queued", tier: chosenTier,
+            origURL: URL.createObjectURL(f), status: "queued", tier: "free",
             resultBlob: null, resultURL: null, restoreImg: null, error: null });
         added++;
     }
@@ -270,7 +202,7 @@ function renderQueue() {
             (it.status === "done" ? '<button class="mini">Download</button>' : '');
         row.querySelector("img").src = it.thumbURL;
         row.querySelector("b").textContent = it.name;
-        row.querySelector("span").textContent = (it.tier === "hd" ? "HD Pro" : "Free low-res") + (it.resultBlob ? " · " + Math.round(it.resultBlob.size / 1024) + " KB" : "");
+        row.querySelector("span").textContent = "Free" + (it.resultBlob ? " · " + Math.round(it.resultBlob.size / 1024) + " KB" : "");
         const dl = row.querySelector(".mini");
         if (dl) dl.onclick = (e) => { e.stopPropagation(); downloadItem(it); };
         queueBox.appendChild(row);
@@ -281,20 +213,6 @@ async function processQueue() {
     errorBox.style.display = "none";
     const todo = items.filter(i => i.status === "queued");
     if (!todo.length) return;
-    if (chosenTier === "hd") {
-        if (!hdAvailable) { showError("HD removal is being set up — the server key is being connected. Switch to Free low-res for now, or try HD again later."); return; }
-        if (!(paidInfo && paidInfo.active)) {
-            showError("HD needs an active Pro licence. Paste your licence key in the Pro licence box below, or buy Pro (" + HD_PRICE + ").");
-            $("licenceBox").style.display = "block";
-            $("licenceBox").scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
-        }
-    }
-    const freeNeeded = todo.filter(i => i.tier === "free").length;
-    if (freeNeeded > freeRemaining) {
-        showError("You have " + freeRemaining + " free removal" + (freeRemaining === 1 ? "" : "s") + " left today, but " + freeNeeded + " image" + (freeNeeded === 1 ? " is" : "s are") + " queued. Remove some, come back tomorrow, or get Pro (" + HD_PRICE + ").");
-        return;
-    }
     for (const it of todo) {
         it.status = "busy"; renderQueue();
         try {
@@ -328,25 +246,18 @@ async function processItem(it) {
         if (lastProgressAt && Date.now() - lastProgressAt > 1600 && processing.style.display === "block") {
             barInner.classList.add("indet");
             statusText.textContent = "Removing background…";
-            statusHint.textContent = it.tier === "hd" ? "Server AI is working — full resolution." : "AI is working on your device — big photos can take a little while.";
+            statusHint.textContent = "AI is working on your device — big photos can take a little while.";
         }
     }, 700);
     try {
         let blob;
-        if (it.tier === "hd") {
-            statusText.textContent = "Removing background in HD…";
-            statusHint.textContent = "Server AI (Bria RMBG-2.0) — full resolution.";
-            blob = await serverRemove(it.file);
-            it.restoreImg = await loadImg(it.origURL);
-        } else {
-            statusText.textContent = "Loading AI engine…";
-            statusHint.textContent = "";
-            await loadEngine();
-            const small = await downscaleImage(it.file, LOWRES_MAX);
-            it.restoreImg = await loadImg(URL.createObjectURL(small));
-            blob = await runRemoval(small);
-            await reportFreeUse();
-        }
+        statusText.textContent = "Loading AI engine…";
+        statusHint.textContent = "";
+        await loadEngine();
+        const small = await downscaleImage(it.file, LOWRES_MAX);
+        it.restoreImg = await loadImg(URL.createObjectURL(small));
+        blob = await runRemoval(small);
+        await reportFreeUse();
         clearInterval(watcher);
         it.resultBlob = blob;
         if (it.resultURL) URL.revokeObjectURL(it.resultURL);
@@ -376,8 +287,8 @@ function showItem(id) {
         applyCompare();
         setBg("transparent");
         metaLine.textContent = "Output: " + img.naturalWidth + " × " + img.naturalHeight + " px · " +
-            (it.resultBlob.size / 1024).toFixed(0) + " KB PNG · " + (it.tier === "hd" ? "HD Pro" : "Free low-res (max 512 px)");
-        $("downloadBtn").textContent = it.tier === "hd" ? "⬇️ Download HD PNG" : "⬇️ Download low-res PNG";
+            (it.resultBlob.size / 1024).toFixed(0) + " KB PNG · Free (max 512 px)";
+        $("downloadBtn").textContent = "⬇️ Download PNG";
     };
     img.src = it.resultURL;
     resultBox.style.display = "block";
@@ -486,7 +397,7 @@ function triggerDownload(url, name) { const a = document.createElement("a"); a.h
 async function downloadItem(it) {
     if (!it || !it.resultBlob) return;
     const base = it.name.replace(/\.[^.]+$/, "") || "image";
-    const suffix = it.tier === "hd" ? "-no-bg-hd.png" : "-no-bg.png";
+    const suffix = "-no-bg.png";
     // Re-read the (possibly brush-edited) canvas when this is the shown item.
     let fgURL = it.resultURL, fgW = 0, fgH = 0;
     if (it.id === currentId) {
@@ -526,42 +437,6 @@ $("againBtn").addEventListener("click", () => {
     $("upload").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-// ---- tier pick + licence -------------------------------------------------------
-function selectTier(t) {
-    chosenTier = t;
-    $("tierFree").classList.toggle("sel", t === "free");
-    $("tierHd").classList.toggle("sel", t === "hd");
-    $("licenceBox").style.display = (t === "hd") ? "block" : (licenceKey ? "block" : "none");
-    refreshHdNotice();
-}
-$("tierFree").addEventListener("click", () => selectTier("free"));
-$("tierHd").addEventListener("click", () => selectTier("hd"));
-$("activateBtn").addEventListener("click", async () => {
-    const key = $("licenceInput").value.trim();
-    if (!key) { $("licenceStatus").textContent = "Paste your licence key first."; return; }
-    $("licenceStatus").textContent = "Checking…";
-    try {
-        const res = await fetch(API + "/api/licence-check", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ licence: key }),
-        });
-        const j = await res.json();
-        if (j.active) {
-            licenceKey = key;
-            localStorage.setItem("rembghd_licence", key);
-            paidInfo = j;
-            $("licenceStatus").textContent = "✅ Pro active — " + j.remaining + " of " + HD_LIMIT + " HD images left this month.";
-            $("licenceStatus").style.color = "#399b7c";
-            updateCounter();
-            refreshHdNotice();
-        } else {
-            $("licenceStatus").textContent = "❌ That licence key is not valid. Check it and try again, or buy Pro.";
-            $("licenceStatus").style.color = "#d92d20";
-        }
-    } catch (e) {
-        $("licenceStatus").textContent = "Could not reach the server. Check your connection and try again.";
-    }
-});
 
 // ---- input wiring ----------------------------------------------------------------
 processBtn.addEventListener("click", processQueue);
@@ -587,4 +462,3 @@ document.addEventListener("paste", (e) => {
     if (files.length) addFiles(files);
 });
 
-loadStatus();

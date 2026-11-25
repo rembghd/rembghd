@@ -14,9 +14,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Remove image backgrounds in seconds with Rembghd. Free: 3 low-res removals a day, no sign-up. Pro: $12/month for 100 full-HD images. Batch, erase/restore brush, new backgrounds.">
+  <meta name="description" content="Remove image backgrounds in seconds with Rembghd. It's free & always will be — unlimited removals, no sign-up, no account. Batch, erase/restore brush, new backgrounds.">
   <meta property="og:title" content="Rembghd — Background Remover">
-  <meta property="og:description" content="Free low-res removal every day. Full HD with Pro — $12/month, 100 HD images.">
+  <meta property="og:description" content="Free background removal, forever. Unlimited removals, no sign-up, no account.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://rembghd.com/logo.png">
   <title>Rembghd — Free Background Remover</title>
@@ -36,7 +36,6 @@
     </a>
     <nav class="desktop-nav" aria-label="Main navigation">
       <a href="#how-it-works">How it works</a>
-      <a href="#pricing">Pricing</a>
     </nav>
     <a class="header-cta" href="#upload">Remove background <span>↗</span></a>
     <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
@@ -48,6 +47,7 @@
       <div class="hero-content">
         <div class="eyebrow"><span class="eyebrow-dot"></span> THE SIMPLE BACKGROUND REMOVER</div>
         <h1>Remove image backgrounds.<br><span>Keep what matters.</span></h1>
+        <p class="slogan" style="font:700 20px Manrope,sans-serif;color:#172233;margin:14px 0 0">It's free & always will be.</p>
         <p class="hero-copy">Get a clean, transparent background in seconds. No complicated tools, no design skills needed.</p>
         <div id="freeCounter"></div>
 
@@ -61,25 +61,7 @@
         </div>
         <p class="hero-footnote"><span class="sparkle">✦</span> A clean cutout is just one upload away.</p>
 
-        <div class="tier-pick" id="tierPick">
-          <div class="tier sel" id="tierFree" role="button" tabindex="0">
-            <b>🆓 Free — Low-res</b>
-            <span>On-device AI, up to 512 px. 3 free every day, no account. Your image never leaves your device.</span>
-          </div>
-          <div class="tier" id="tierHd" role="button" tabindex="0">
-            <b>✨ HD — Pro <span class="pill" id="hdPill">SET UP</span></b>
-            <span>Server AI (Bria RMBG-2.0). Full-resolution transparent PNG. $12/month, 100 HD images.</span>
-          </div>
-        </div>
-        <div id="hdNotice"></div>
-
-        <div id="licenceBox">
-          <b>Pro licence</b>
-          <div class="hint">Bought Pro? Paste your licence key here to unlock HD. Your key is stored only in this browser.</div>
-          <input type="text" id="licenceInput" placeholder="RBHD-XXXXXXXXXXXXXXXX" autocomplete="off">
-          <button class="primary-button" id="activateBtn" type="button">Activate Pro</button>
-          <div id="licenceStatus"></div>
-        </div>
+        <p class="free-note" style="font-weight:600;color:#172233;margin:22px 0 0">🆓 Free — low-res, on-device AI, up to 512 px. Unlimited removals, no account. Your image never leaves your device.</p>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="art-card art-back"><img src="demo-before.jpg" alt="Original photo with background" width="900" height="874" loading="eager" fetchpriority="high"><span class="art-label">BEFORE</span></div>
@@ -142,7 +124,7 @@
             <input type="file" id="bgInput" accept="image/*" hidden>
             <div class="panel-divider"></div>
             <button class="primary-button download-button" id="downloadBtn">Download image <span>↓</span></button>
-            <p class="download-note">Free download up to 512px. HD downloads are available with Pro.</p>
+            <p class="download-note">Free download up to 512px.</p>
             <button type="button" class="outline-button" id="againBtn" style="width:100%;margin-top:10px">Remove another image</button>
           </aside>
         </div>
@@ -160,14 +142,6 @@
       </div>
     </section>
 
-    <section class="pricing-section" id="pricing">
-      <div class="section-heading centered"><div class="eyebrow">SIMPLE, HONEST PRICING</div><h2>Start free. Go Pro when ready.</h2><p>Choose the plan that fits the way you work.</p></div>
-      <div class="pricing-grid">
-        <article class="price-card"><div class="plan-name">Free</div><div class="price">$0<span>/ forever</span></div><p class="plan-desc">Everything you need to get started.</p><ul><li><span>✓</span> 3 free images per day</li><li><span>✓</span> Low-resolution downloads up to 512px</li><li><span>✓</span> Background remover</li></ul><a href="#upload" class="plan-button secondary-plan">Get started free</a></article>
-        <article class="price-card pro-card"><div class="popular-label">MOST POPULAR</div><div class="plan-name">Pro</div><div class="price">$12<span>/ month</span></div><p class="plan-desc">More room for your creative workflow.</p><ul><li><span>✓</span> 100 HD images per month</li><li><span>✓</span> Full-resolution downloads</li><li><span>✓</span> Background remover</li></ul><a href="mailto:info@toolzo.app?subject=Buy%3A%20RembgHD%20Pro%20—%20%2412%2Fmonth&amp;body=Hi%2C%20I%20would%20like%20to%20buy%20RembgHD%20Pro%20(%2412%20per%20month%2C%20100%20HD%20images).%20Please%20send%20me%20the%20secure%20payment%20link%20and%20my%20licence%20key." class="plan-button primary-plan">Buy Pro — $12 / month</a></article>
-      </div>
-      <p class="pricing-footnote">No hidden fees. Upgrade when you need more.</p>
-    </section>
   </main>
 
   <footer class="site-footer"><a class="brand footer-brand" href="index.html"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span>rembghd<span class="brand-dot">.</span></span></a><span>Simple edits. Beautiful results.</span><span class="flinks"><a href="about.html">About</a> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="disclaimer.html">Disclaimer</a> · <a href="contact.html">Contact</a></span><span>© <span id="year"></span> Rembghd</span></footer>
